@@ -272,7 +272,10 @@ enum BackupService {
 
 extension Provider {
     var backupRecord: BackupArchive.Provider {
-        .init(id: id, name: name, kind: kindRaw, baseURL: baseURL, modelIDs: modelIDs, headersJSON: headersJSON, extraBodyJSON: extraBodyJSON, createdAt: createdAt)
+        .init(
+            id: id, name: name, kind: kindRaw, baseURL: baseURL, modelIDs: modelIDs, headersJSON: headersJSON, extraBodyJSON: extraBodyJSON,
+            createdAt: createdAt, backgroundResponses: backgroundResponses
+        )
     }
 
     convenience init(_ record: BackupArchive.Provider) {
@@ -280,6 +283,7 @@ extension Provider {
         kindRaw = record.kind
         headersJSON = record.headersJSON
         extraBodyJSON = record.extraBodyJSON
+        backgroundResponses = record.backgroundResponses ?? false
     }
 }
 

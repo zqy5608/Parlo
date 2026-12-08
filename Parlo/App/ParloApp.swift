@@ -23,6 +23,9 @@ struct ParloApp: App {
         .modelContainer(ParloStore.container)
         .onChange(of: scenePhase) { _, phase in
             BackgroundReplies.shared.sceneDidChange(to: phase, engine: engine)
+            // The app may be closed from here on: keep what streamed so far,
+            // and where a background response got to.
+            if phase == .background { try? ParloStore.container.mainContext.save() }
         }
     }
 }

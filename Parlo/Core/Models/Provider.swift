@@ -19,6 +19,9 @@ final class Provider {
     var headersJSON: String = ""
     /// A JSON object merged into every chat request body.
     var extraBodyJSON: String = ""
+    /// Whether replies use OpenAI Responses background mode: the server
+    /// finishes them even when Parlo closes. Only the Responses API has it.
+    var backgroundResponses = false
 
     init(
         id: UUID = UUID(),
@@ -42,6 +45,8 @@ final class Provider {
     }
 
     var keychainAccount: String { id.uuidString }
+
+    var usesBackgroundResponses: Bool { kind == .openAIResponses && backgroundResponses }
 
     var headerFields: [HeaderField] {
         get { HeaderField.decodeList(headersJSON) }

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import ParloKit
 import SwiftData
 
@@ -34,6 +35,7 @@ final class ChatEngine {
     private let flushInterval: Duration = .milliseconds(80)
     /// Tool rounds one reply may take before it has to answer.
     static let maxToolRounds = 10
+    private static let logger = Logger(subsystem: "com.bo0lean.parlo", category: "ChatEngine")
     /// Longest tool result passed to the model.
     private static let toolResultLimit = 60_000
 
@@ -141,6 +143,47 @@ final class ChatEngine {
         tasks[conversation.id]?.cancel()
     }
 
+    /// Picks up replies the server went on generating after Parlo closed
+    /// (OpenAI Responses background mode), from where each one had got to.
+    func resumeInterruptedReplies(in context: ModelContext) {
+        let descriptor = FetchDescriptor<Message>(predicate: #Predicate { $0.resumeResponseID != nil })
+        for reply in (try? context.fetch(descriptor)) ?? [] {
+            guard let checkpoint = reply.checkpoint, let conversation = reply.conversation,
+                  !busyConversationIDs.contains(conversation.id), !streamingMessageIDs.contains(reply.id)
+            else { continue }
+            let closedMessage = String(localized: "Parlo closed before the reply finished.")
+            let provider = reply.providerID.flatMap { id in
+                try? context.fetch(FetchDescriptor<Provider>(predicate: #Predicate { $0.id == id })).first
+            }
+            guard let provider, let clients = try? clients(for: provider) else {
+                reply.checkpoint = nil
+                reply.errorMessage = closedMessage
+                continue
+            }
+
+            let conversationID = conversation.id
+            busyConversationIDs.insert(conversationID)
+            streamingMessageIDs.insert(reply.id)
+            BackgroundReplies.shared.replyDidStart(in: self)
+            tasks[conversationID] = Task {
+                let outcome = await stream(clients: clients, into: reply) { client in
+                    client.resume(from: checkpoint) ?? AsyncThrowingStream { $0.finish(throwing: ProviderError.unavailable(closedMessage)) }
+                }
+                // The tools the reply asked for would have run in the app;
+                // regenerating the reply runs them.
+                if let outcome, !outcome.toolCalls.isEmpty, Self.isAlive(reply) {
+                    reply.toolCalls = outcome.toolCalls.map {
+                        ToolCallRecord(call: $0, status: .failed, result: "Parlo closed before this tool could run.")
+                    }
+                }
+                streamingMessageIDs.remove(reply.id)
+                busyConversationIDs.remove(conversationID)
+                tasks[conversationID] = nil
+                if Self.isAlive(conversation) { conversation.updatedAt = .now }
+            }
+        }
+    }
+
     /// Records the person's decision about a tool call waiting for approval.
     func resolveApproval(of callID: String, with approval: ToolApproval) {
         waitingCallIDs.remove(callID)
@@ -208,6 +251,7 @@ final class ChatEngine {
         let conversationID = conversation.id
         busyConversationIDs.insert(conversationID)
         streamingMessageIDs.insert(reply.id)
+        BackgroundReplies.shared.replyDidStart(in: self)
 
         let extraSections = PromptInjections.sections(conversation: conversation, assistant: assistant, path: path, groups: groups, context: context)
 
@@ -428,17 +472,37 @@ final class ChatEngine {
     /// Streams into `reply`, moving on to the next key when one is rejected
     /// before anything arrived. Returns nil when it failed or was stopped.
     private func stream(_ request: ChatRequest, clients: [any ModelClient], into reply: Message) async -> StreamOutcome? {
+        await stream(clients: clients, into: reply) { $0.stream(request) }
+    }
+
+    /// Streams the events `open` gets from a client into `reply`.
+    private func stream(
+        clients: [any ModelClient],
+        into reply: Message,
+        opening open: (any ModelClient) -> AsyncThrowingStream<StreamEvent, any Error>
+    ) async -> StreamOutcome? {
         var pendingText = ""
         var pendingReasoning = ""
+        var pendingCheckpoint: ReplyCheckpoint?
         var lastFlush = ContinuousClock.now
+        // A finished, failed or stopped reply has nothing left to pick up.
+        defer { if Self.isAlive(reply) { reply.checkpoint = nil } }
 
         func flush() {
             guard Self.isAlive(reply) else { return }
             streamedCharacters += pendingText.count + pendingReasoning.count
             if !pendingText.isEmpty { reply.content += pendingText }
             if !pendingReasoning.isEmpty { reply.reasoning += pendingReasoning }
+            // Stored with the text it follows, so the two always match.
+            if let checkpoint = pendingCheckpoint {
+                let isFirst = reply.checkpoint == nil
+                reply.checkpoint = checkpoint
+                // Save right away: the app may close before the next autosave.
+                if isFirst { try? reply.modelContext?.save() }
+            }
             pendingText = ""
             pendingReasoning = ""
+            pendingCheckpoint = nil
             lastFlush = .now
         }
 
@@ -446,7 +510,7 @@ final class ChatEngine {
             var receivedAnything = false
             var toolCalls: [ToolCall] = []
             do {
-                for try await event in client.stream(request) {
+                for try await event in open(client) {
                     receivedAnything = true
                     switch event {
                     case let .text(piece): pendingText += piece
@@ -455,6 +519,7 @@ final class ChatEngine {
                     case let .toolCall(call): toolCalls.append(call)
                     case let .image(image): Self.attach(image, to: reply)
                     case let .usage(usage): record(usage, on: reply)
+                    case let .checkpoint(checkpoint): pendingCheckpoint = checkpoint
                     }
                     if ContinuousClock.now - lastFlush >= flushInterval { flush() }
                 }
@@ -467,6 +532,7 @@ final class ChatEngine {
                     continue
                 }
                 if !Task.isCancelled, Self.isAlive(reply) {
+                    Self.logger.error("Reply failed: \(error.localizedDescription, privacy: .public)")
                     reply.errorMessage = error.localizedDescription
                 }
                 return nil

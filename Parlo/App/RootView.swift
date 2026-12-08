@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var navigation = AppNavigation()
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(ChatEngine.self) private var engine
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -50,6 +51,7 @@ struct RootView: View {
             _ = Assistant.defaultAssistant(in: modelContext)
             DataMaintenance.linkMessageTrees(in: modelContext)
             DataMaintenance.finishInterruptedToolCalls(in: modelContext)
+            engine.resumeInterruptedReplies(in: modelContext)
             OnDeviceProviderSetup.run(in: modelContext)
         }
     }

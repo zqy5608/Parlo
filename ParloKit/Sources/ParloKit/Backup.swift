@@ -63,8 +63,13 @@ public struct BackupArchive: Codable, Sendable {
         public var headersJSON: String
         public var extraBodyJSON: String
         public var createdAt: Date
+        /// Missing from backups made before background mode existed.
+        public var backgroundResponses: Bool?
 
-        public init(id: UUID, name: String, kind: String, baseURL: String, modelIDs: [String], headersJSON: String, extraBodyJSON: String, createdAt: Date) {
+        public init(
+            id: UUID, name: String, kind: String, baseURL: String, modelIDs: [String], headersJSON: String, extraBodyJSON: String,
+            createdAt: Date, backgroundResponses: Bool? = nil
+        ) {
             self.id = id
             self.name = name
             self.kind = kind
@@ -73,6 +78,7 @@ public struct BackupArchive: Codable, Sendable {
             self.headersJSON = headersJSON
             self.extraBodyJSON = extraBodyJSON
             self.createdAt = createdAt
+            self.backgroundResponses = backgroundResponses
         }
     }
 

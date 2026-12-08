@@ -28,6 +28,11 @@ Every dialect streams a Markdown reply as server-sent events, and:
     thought parts, or reasoning summary events in two parts
   - a message containing "fail" returns HTTP 500 with an error body in that dialect's shape
   - a message containing "slow" streams slowly, for testing Stop
+  - a Responses request with `"background": true` (and `"store": true`) keeps
+    generating with nobody connected. GET /v1/responses/<id>?stream=true&
+    starting_after=<n> streams its events after <n>, waiting for more while it
+    runs; POST /v1/responses/<id>/cancel stops it. A message containing "drop"
+    closes the first connection early, as a dropped network would
   - a title request gets a short title
   - a memory extraction request gets JSON adding a memory when the exchange
     mentions Hangzhou; a memory tidy-up request gets the list without repeats
@@ -43,9 +48,12 @@ Every dialect streams a Markdown reply as server-sent events, and:
 
 import base64
 import json
+import itertools
 import struct
 import sys
+import threading
 import time
+import uuid
 import zlib
 from dataclasses import dataclass, field
 from email.parser import BytesParser
@@ -304,13 +312,14 @@ def openai_chat_frames(reply):
     return frames
 
 
-def responses_frames(reply, model):
+def responses_frames(reply, model, response_id="resp_mock", background=False):
     frames, output = [], []
 
     def add(kind, pause=0, **fields):
         frames.append((kind, {"type": kind, "sequence_number": len(frames), **fields}, pause))
 
-    response = {"id": "resp_mock", "object": "response", "model": model, "status": "in_progress", "output": [], "usage": None}
+    response = {"id": response_id, "object": "response", "model": model, "status": "in_progress", "output": [],
+                "usage": None, "background": background}
     add("response.created", response=response)
     add("response.in_progress", response=response)
 
@@ -442,6 +451,67 @@ def gemini_frames(reply, model):
 # MARK: - Server
 
 
+class BackgroundResponse:
+    """A Responses background response, generated on its own thread whether
+    or not anyone is connected, as the real server does."""
+
+    responses = {}
+    lock = threading.Lock()
+
+    def __init__(self, frames):
+        self.frames = []
+        self.status = "in_progress"
+        self.changed = threading.Condition()
+        threading.Thread(target=self.generate, args=(frames,), daemon=True).start()
+
+    def generate(self, frames):
+        for event, data, pause in frames:
+            with self.changed:
+                if self.status == "cancelled":
+                    return
+                self.frames.append((event, data, 0))
+                self.changed.notify_all()
+            if pause:
+                time.sleep(pause)
+        with self.changed:
+            self.status = "completed"
+            self.changed.notify_all()
+
+    def cancel(self):
+        with self.changed:
+            if self.status == "in_progress":
+                self.status = "cancelled"
+            self.changed.notify_all()
+
+    def follow(self, after):
+        """The events numbered above `after`, waiting for new ones until the response ends."""
+        index = 0
+        while True:
+            with self.changed:
+                while index >= len(self.frames) and self.status == "in_progress":
+                    self.changed.wait(timeout=1)
+                if index >= len(self.frames):
+                    return
+                frame = self.frames[index]
+            index += 1
+            if frame[1]["sequence_number"] > after:
+                yield frame
+
+    @classmethod
+    def start(cls, reply, model):
+        response_id = f"resp_{uuid.uuid4().hex[:12]}"
+        response = cls(responses_frames(reply, model, response_id, background=True))
+        with cls.lock:
+            cls.responses[response_id] = response
+        print(f"background response {response_id}", flush=True)
+        return response_id, response
+
+    @classmethod
+    def find(cls, response_id):
+        with cls.lock:
+            return cls.responses.get(response_id)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -518,6 +588,21 @@ class Handler(BaseHTTPRequestHandler):
                 authorized = self.openai_authorized()
             if authorized:
                 self.send_json(200, {"object": "list", "data": [{"id": m, "type": "model"} for m in MODELS]})
+        elif path.startswith("/v1/responses/"):
+            if not self.openai_authorized():
+                return
+            response_id = path.removeprefix("/v1/responses/")
+            response = BackgroundResponse.find(response_id)
+            if response is None:
+                return self.send_json(404, {"error": {"message": f"Response with id '{response_id}' not found.",
+                                                      "type": "invalid_request_error"}})
+            query = parse_qs(url.query)
+            if query.get("stream") == ["true"]:
+                after = int(query.get("starting_after", ["-1"])[0])
+                print(f"resuming {response_id} after {after}", flush=True)
+                self.stream(response.follow(after))
+            else:
+                self.send_json(200, {"id": response_id, "object": "response", "status": response.status, "background": True})
         elif path == "/files/mock.png":
             self.send_bytes(200, PNG, "image/png")
         elif path == "/v1beta/models":
@@ -545,11 +630,32 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/v1/responses":
             if not self.openai_authorized():
                 return
-            turn = responses_turn(self.read_body())
+            body = self.read_body()
+            turn = responses_turn(body)
             reply = plan_reply(turn)
             if reply is None:
                 return self.send_json(500, {"error": {"message": FAILURE, "type": "server_error"}})
-            self.stream(responses_frames(reply, turn.model))
+            if body.get("background"):
+                if body.get("store") is False:
+                    return self.send_json(400, {"error": {"message": "Background mode requires store=true.",
+                                                          "type": "invalid_request_error"}})
+                _, response = BackgroundResponse.start(reply, turn.model)
+                frames = response.follow(-1)
+                if "drop" in turn.last_text.lower():
+                    frames = itertools.islice(frames, 12)
+                self.stream(frames)
+            else:
+                self.stream(responses_frames(reply, turn.model))
+        elif path.startswith("/v1/responses/") and path.endswith("/cancel"):
+            if not self.openai_authorized():
+                return
+            response_id = path.removeprefix("/v1/responses/").removesuffix("/cancel")
+            response = BackgroundResponse.find(response_id)
+            if response is None:
+                return self.send_json(404, {"error": {"message": f"Response with id '{response_id}' not found."}})
+            response.cancel()
+            print(f"cancelled {response_id}", flush=True)
+            self.send_json(200, {"id": response_id, "object": "response", "status": response.status, "background": True})
         elif path == "/v1/messages":
             if not self.anthropic_authorized():
                 return

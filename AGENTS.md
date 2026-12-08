@@ -26,6 +26,7 @@ xcodebuild -scheme Parlo -destination 'generic/platform=iOS Simulator' build
 xcodebuild -scheme Parlo -destination 'platform=iOS Simulator,name=<模拟器名>' test   # 用 xcrun simctl list devices 查看可用名称
 swift test --package-path ParloKit --scratch-path "$TMPDIR/parlokit-build"
 python3 tools/mock_server.py   # 本地假服务：http://localhost:8765/v1，Key 是 test-key
+TEST_RUNNER_PARLO_MOCK_TEST=1 xcodebuild -scheme Parlo -destination 'platform=iOS Simulator,name=<模拟器名>' test -only-testing:ParloTests/BackgroundReplyTests   # 连同上面的假服务测试 Responses 后台模式
 python3 tools/mock_mcp_server.py   # 本地假 MCP 服务：http://127.0.0.1:8766/mcp
 python3 tools/mock_storage_server.py   # 本地假备份服务：WebDAV http://127.0.0.1:8767/backups/（parlo / test-pass），S3 http://127.0.0.1:8768（桶 parlo-backups，TESTKEY / test-secret，路径式地址）
 PARLO_STORAGE_TEST=1 swift test --package-path ParloKit --scratch-path "$TMPDIR/parlokit-build"   # 连同上面的假备份服务跑集成测试

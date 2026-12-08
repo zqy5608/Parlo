@@ -47,7 +47,8 @@ enum ChatContextBuilder {
                 maxOutputTokens: assistant.maxOutputTokens,
                 reasoningEffort: supportsEffort ? (conversation.reasoningEffort ?? assistant.reasoningEffort) : nil
             ),
-            tools: tools
+            tools: tools,
+            runsInBackground: choice.provider.usesBackgroundResponses
         )
     }
 }

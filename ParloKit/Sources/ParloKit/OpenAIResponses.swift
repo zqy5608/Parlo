@@ -2,6 +2,10 @@ import Foundation
 
 /// The OpenAI Responses API (`POST /responses`), used statelessly: every
 /// request carries the whole conversation and asks the server not to store it.
+///
+/// A request with `runsInBackground` uses background mode instead: the server
+/// stores the response and finishes it even when nobody is connected, and the
+/// rest of it can be streamed again from any event's sequence number.
 public enum OpenAIResponses: WireProtocol {
     public static func chatRequest(_ request: ChatRequest, endpoint: ProviderEndpoint) throws -> URLRequest {
         var body: [String: JSONValue] = [
@@ -10,6 +14,11 @@ public enum OpenAIResponses: WireProtocol {
             "stream": true,
             "store": false,
         ]
+        if request.runsInBackground {
+            // Background mode needs the server to keep the response.
+            body["background"] = true
+            body["store"] = true
+        }
         let system = request.systemPrompt
         if !system.isEmpty { body["instructions"] = .string(system) }
 
@@ -51,6 +60,35 @@ public enum OpenAIResponses: WireProtocol {
 
     public static func makeDecoder() -> StreamDecoder { StreamDecoder() }
 
+    /// `GET /responses/{id}?stream=true&starting_after=…`, which streams the
+    /// events after the checkpoint, waiting for more while the response runs.
+    public static func resumeRequest(from checkpoint: ReplyCheckpoint, endpoint: ProviderEndpoint) -> URLRequest? {
+        var request = endpoint.getRequest(path: "responses/\(checkpoint.responseID)", query: [
+            URLQueryItem(name: "stream", value: "true"),
+            URLQueryItem(name: "starting_after", value: String(checkpoint.sequenceNumber)),
+        ])
+        // Like a new reply, the rest may take minutes to arrive.
+        request.timeoutInterval = 300
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        authorize(&request, endpoint: endpoint)
+        return request
+    }
+
+    /// `POST /responses/{id}/cancel`.
+    public static func cancelRequest(responseID: String, endpoint: ProviderEndpoint) -> URLRequest? {
+        var request = endpoint.getRequest(path: "responses/\(responseID)/cancel")
+        request.httpMethod = "POST"
+        authorize(&request, endpoint: endpoint)
+        return request
+    }
+
+    private static func authorize(_ request: inout URLRequest, endpoint: ProviderEndpoint) {
+        if !endpoint.apiKey.isEmpty {
+            request.setValue("Bearer \(endpoint.apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        endpoint.applyCustomHeaders(to: &request)
+    }
+
     /// Decodes a non-streamed response object, for servers that ignore `stream`.
     public static func decodeResponse(_ data: Data) throws -> [StreamEvent] {
         let response = try JSONValue.payload(data)
@@ -88,6 +126,19 @@ public enum OpenAIResponses: WireProtocol {
         private var calls: [(itemID: String, call: PartialCall)] = []
         /// The item and part of the last summary text, to notice a new part.
         private var summaryPart: String?
+        /// The background response being decoded and its last event's number.
+        private var backgroundResponseID: String?
+        private var lastSequenceNumber: Int?
+
+        public var checkpoint: ReplyCheckpoint? {
+            guard let backgroundResponseID, let lastSequenceNumber else { return nil }
+            return ReplyCheckpoint(responseID: backgroundResponseID, sequenceNumber: lastSequenceNumber)
+        }
+
+        public mutating func resume(after checkpoint: ReplyCheckpoint) {
+            backgroundResponseID = checkpoint.responseID
+            lastSequenceNumber = checkpoint.sequenceNumber
+        }
 
         struct PartialCall {
             var callID: String
@@ -99,6 +150,15 @@ public enum OpenAIResponses: WireProtocol {
             let data = event.data.trimmingCharacters(in: .whitespaces)
             if data == "[DONE]" { return StreamStep(events: finish(), isDone: true) }
             let payload = try JSONValue.payload(data)
+
+            if let response = payload["response"], response["background"] == true, let id = response["id"]?.stringValue {
+                backgroundResponseID = id
+            }
+            if backgroundResponseID != nil, let number = payload["sequence_number"]?.intValue {
+                // A stream picked up again may repeat events already handled.
+                if let lastSequenceNumber, number <= lastSequenceNumber { return StreamStep() }
+                lastSequenceNumber = number
+            }
 
             switch payload["type"]?.stringValue ?? event.event {
             case "response.output_text.delta", "response.refusal.delta":
@@ -134,6 +194,9 @@ public enum OpenAIResponses: WireProtocol {
                 var events = finish()
                 if let usage = response?["usage"], usage != .null { events.append(.usage(tokenUsage(usage))) }
                 return StreamStep(events: events, isDone: true)
+            case "response.cancelled":
+                // Stopped on the server, for example from another device.
+                return StreamStep(events: finish(), isDone: true)
             case "response.failed":
                 if let response = payload["response"] { try throwIfFailed(response) }
                 throw ProviderError.api(message: "The response failed.")

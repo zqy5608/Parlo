@@ -988,6 +988,16 @@
         }
       }
     },
+    "Background Mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后台模式"
+          }
+        }
+      }
+    },
     "Background the model should know" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3015,6 +3025,16 @@
         }
       }
     },
+    "Parlo closed before the reply finished." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回复写完之前 Parlo 就关闭了。"
+          }
+        }
+      }
+    },
     "Parlo connects to remote servers over HTTP. Servers that run as local commands are not supported on iPhone and iPad." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4222,6 +4242,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服务器返回状态码 %1$lld：%2$@"
+          }
+        }
+      }
+    },
+    "The server finishes each reply even if Parlo closes or loses its connection, and Parlo picks it up when you come back. The server has to store these replies, so this doesn’t work with zero data retention or with servers that lack background mode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使 Parlo 被关闭或断开连接，服务器也会把回复写完，回到 Parlo 时会接着取回。服务器需要存储这些回复，所以不适用于零数据保留，也不适用于不支持后台模式的服务器。"
           }
         }
       }

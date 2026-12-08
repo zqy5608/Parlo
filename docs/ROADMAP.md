@@ -74,7 +74,8 @@
 - 用量统计
 - 实际做法：
   - iCloud 备份是把备份文件存到“文件”应用里的 iCloud Drive，没有接 CloudKit 同步。WebDAV 和 S3 自己实现（S3 用 SigV4 签名），不引入 SDK。
-  - 实时活动用的是 BGContinuedProcessingTask 自带的系统进度界面，没有另外写 ActivityKit 的活动。这个任务只能在真机上提交；模拟器上会退回到 `beginBackgroundTask`，回复在后台通常还能再生成几十秒。
+  - 实时活动用的是 BGContinuedProcessingTask 自带的系统进度界面，没有另外写 ActivityKit 的活动。系统只接受前台应用提交的任务，所以在回复开始时提交，而不是等离开应用时。这个任务只能在真机上提交；模拟器上会退回到 `beginBackgroundTask`，回复在后台通常还能再生成几十秒。
+  - OpenAI Responses 服务商可以打开后台模式（`background: true`）：服务器自己把回复写完，连接断了从最后一个事件的序号接着取，应用关掉后下次打开也能接着取；点停止会让服务器也停下。其他服务商的接口没有这个功能，只能靠上面的后台任务保持连接。
   - App Intents：问 Parlo（直接返回回复，Siri 可以朗读）、新建聊天、打开聊天，加上对应的 Siri 和聚焦短语。小组件有主屏幕的三种尺寸和锁屏的三种样式，还有一个控制中心按钮。
   - 分享扩展把内容写进 App Group 里的收件箱文件夹，应用下次打开时把它变成一个新聊天，草稿里带着文字和附件。
 

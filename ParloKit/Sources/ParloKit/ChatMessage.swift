@@ -154,17 +154,23 @@ public struct ChatRequest: Sendable, Equatable {
     public var messages: [ChatMessage]
     public var parameters: GenerationParameters
     public var tools: [ToolDefinition]
+    /// Asks the server to finish the reply on its own, even when the
+    /// connection drops, where the API can (OpenAI Responses background
+    /// mode). The stream then reports `.checkpoint` events.
+    public var runsInBackground: Bool
 
     public init(
         model: String,
         messages: [ChatMessage],
         parameters: GenerationParameters = GenerationParameters(),
-        tools: [ToolDefinition] = []
+        tools: [ToolDefinition] = [],
+        runsInBackground: Bool = false
     ) {
         self.model = model
         self.messages = messages
         self.parameters = parameters
         self.tools = tools
+        self.runsInBackground = runsInBackground
     }
 
     /// The text of all system messages, joined by blank lines.

@@ -22,6 +22,7 @@ struct ProviderEditView: View {
     @State private var newModelID = ""
     @State private var headers: [HeaderField] = []
     @State private var extraBody = ""
+    @State private var backgroundResponses = false
     @State private var fetchedModels: FetchedModels?
     @State private var isFetching = false
     @State private var errorMessage: String?
@@ -54,6 +55,7 @@ struct ProviderEditView: View {
             }
             if isRemote {
                 modelsSection
+                if kind == .openAIResponses { backgroundSection }
                 headersSection
                 extraBodySection
             }
@@ -225,6 +227,14 @@ struct ProviderEditView: View {
         }
     }
 
+    private var backgroundSection: some View {
+        Section {
+            Toggle("Background Mode", isOn: $backgroundResponses)
+        } footer: {
+            Text("The server finishes each reply even if Parlo closes or loses its connection, and Parlo picks it up when you come back. The server has to store these replies, so this doesn’t work with zero data retention or with servers that lack background mode.")
+        }
+    }
+
     private var extraBodySection: some View {
         Section {
             TextField("Extra Body", text: $extraBody, prompt: Text(verbatim: #"{"key": "value"}"#), axis: .vertical)
@@ -267,6 +277,7 @@ struct ProviderEditView: View {
         modelIDs = provider.modelIDs
         headers = provider.headerFields
         extraBody = provider.extraBodyJSON
+        backgroundResponses = provider.backgroundResponses
         do {
             apiKeys = try provider.apiKeys()
         } catch {
@@ -307,6 +318,7 @@ struct ProviderEditView: View {
             target.modelIDs = modelIDs
             target.headerFields = headers.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }
             target.extraBodyJSON = extraBody.trimmingCharacters(in: .whitespacesAndNewlines)
+            target.backgroundResponses = backgroundResponses
         } else {
             target.name = trimmedName.isEmpty ? "Apple Intelligence" : trimmedName
             target.baseURL = ""

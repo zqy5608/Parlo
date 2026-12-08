@@ -18,6 +18,23 @@ public enum StreamEvent: Sendable, Equatable {
     case image(ChatAttachment)
     /// Token counts, usually sent once near the end of the stream.
     case usage(TokenUsage)
+    /// How far a reply the server generates on its own has got, after the
+    /// events before it. Keep the latest one to pick the reply up again with
+    /// `ModelClient.resume(from:)` after the app closes.
+    case checkpoint(ReplyCheckpoint)
+}
+
+/// A point in a reply that the server finishes even when nobody is
+/// connected, such as an OpenAI Responses background response.
+public struct ReplyCheckpoint: Sendable, Equatable, Codable {
+    public var responseID: String
+    /// The sequence number of the last event received.
+    public var sequenceNumber: Int
+
+    public init(responseID: String, sequenceNumber: Int) {
+        self.responseID = responseID
+        self.sequenceNumber = sequenceNumber
+    }
 }
 
 public struct TokenUsage: Sendable, Equatable, Codable {

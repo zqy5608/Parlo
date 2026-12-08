@@ -49,6 +49,10 @@ final class Message {
 
     @Relationship(deleteRule: .cascade, inverse: \MessageAttachment.message)
     var attachments: [MessageAttachment] = []
+    /// While a reply the server finishes on its own streams, how far it has
+    /// got (`ReplyCheckpoint`), so it can be picked up after the app closes.
+    var resumeResponseID: String?
+    var resumeSequenceNumber = 0
 
     init(
         id: UUID = UUID(),
@@ -68,6 +72,14 @@ final class Message {
 }
 
 extension Message {
+    var checkpoint: ReplyCheckpoint? {
+        get { resumeResponseID.map { ReplyCheckpoint(responseID: $0, sequenceNumber: resumeSequenceNumber) } }
+        set {
+            resumeResponseID = newValue?.responseID
+            resumeSequenceNumber = newValue?.sequenceNumber ?? 0
+        }
+    }
+
     var toolCalls: [ToolCallRecord] {
         get { ToolCallRecord.decodeList(toolCallsJSON) }
         set { toolCallsJSON = ToolCallRecord.encodeList(newValue) }
