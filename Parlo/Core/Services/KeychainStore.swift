@@ -3,7 +3,7 @@ import Security
 
 /// Stores API keys as generic passwords in the Keychain.
 nonisolated enum KeychainStore {
-    private static let service = "com.parlo.app.api-keys"
+    private static let service = "com.bo0lean.parlo.api-keys"
 
     struct Failure: LocalizedError {
         let status: OSStatus

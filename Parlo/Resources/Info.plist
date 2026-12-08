@@ -4,6 +4,23 @@
      Only keys that build settings cannot express belong here. -->
 <plist version="1.0">
 <dict>
+	<!-- parlo://new, parlo://chat/<id> and parlo://inbox, opened by widgets. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.bo0lean.parlo</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>parlo</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Continued processing tasks that finish replies after you leave the app. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.bo0lean.parlo.replies.*</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Self-hosted models (Ollama, LM Studio…) often serve plain HTTP on the local network. -->

@@ -6,11 +6,13 @@ import SwiftUI
 enum PreviewData {
     static let container: ModelContainer = {
         let container = try! ModelContainer(
-            for: Conversation.self, Message.self, Provider.self,
+            for: Schema(ParloSchema.models),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(sampleProvider)
         container.mainContext.insert(sampleConversation)
+        _ = Assistant.defaultAssistant(in: container.mainContext)
+        container.mainContext.insert(Assistant(name: "Translator", emoji: "🌐", systemPrompt: "Translate the user's text."))
         return container
     }()
 
@@ -40,7 +42,9 @@ enum PreviewData {
             modelID: "example-chat"
         )
         answer.reasoning = "The user wants something close to Shanghai and short."
+        answer.parentID = question.id
         conversation.messages = [question, answer]
+        conversation.currentLeafID = answer.id
         return conversation
     }()
 }

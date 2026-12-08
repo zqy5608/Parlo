@@ -3,7 +3,7 @@
 name: Parlo
 
 options:
-  bundleIdPrefix: com.parlo
+  bundleIdPrefix: com.bo0lean
   deploymentTarget:
     iOS: "26.0"
   developmentLanguage: en
@@ -29,8 +29,7 @@ settings:
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     CODE_SIGN_STYLE: Automatic
-    # Set your Apple Developer team ID here to run on a device.
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: UGQZKCRK8A
 
 targets:
   Parlo:
@@ -42,12 +41,25 @@ targets:
           # exFAT drives leave AppleDouble files next to every source file.
           - "**/._*"
           - "**/.DS_Store"
+      # Code the app shares with its extensions.
+      - path: Shared
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
     dependencies:
       - package: ParloKit
       - package: Textual
+      - target: ParloWidgets
+      - target: ParloShare
+    entitlements:
+      path: Parlo/Resources/Parlo.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.security.application-groups: [group.com.bo0lean.parlo]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.parlo.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.bo0lean.parlo
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         # Merged with the generated keys; holds what build settings cannot express.
@@ -57,7 +69,18 @@ targets:
         # Lets people open several windows on iPad and an open iPhone Duo.
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Parlo connects to model servers on your local network, such as Ollama or LM Studio.
+        # Read when you switch on the matching tools for a chat.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: Parlo reads and adds calendar events when you ask a model with Calendar tools switched on.
+        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: Parlo reads and adds reminders when you ask a model with Calendar & Reminders tools switched on.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Parlo shares your location with the model when you ask about your surroundings or the weather with Location tools switched on.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Parlo reads Health data you ask about when Health tools are switched on for a chat. It is sent to the model you chat with.
+        INFOPLIST_KEY_NSCameraUsageDescription: Parlo uses the camera to take photos you send to a model.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Parlo records your voice to turn it into text when you use voice input.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Parlo turns your recorded voice into text on this device.
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        # Shows the workspace folder in the Files app.
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: >-
           UIInterfaceOrientationPortrait
           UIInterfaceOrientationLandscapeLeft
@@ -69,6 +92,57 @@ targets:
           UIInterfaceOrientationLandscapeRight
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  # Recent chats widgets and the New Chat control.
+  ParloWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParloWidgets
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
+          - Info.plist
+      - path: Shared/AppGroup.swift
+      - path: Shared/WidgetSnapshot.swift
+      - path: Shared/NewChatIntent.swift
+    entitlements:
+      path: ParloWidgets/ParloWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bo0lean.parlo]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bo0lean.parlo.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: ParloWidgets/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Parlo
+        SKIP_INSTALL: YES
+
+  # The share sheet entry; saves what is shared for the app to open as a chat.
+  ParloShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParloShare
+        excludes:
+          - "**/._*"
+          - "**/.DS_Store"
+          - Info.plist
+      - path: Shared/AppGroup.swift
+      - path: Shared/ShareInbox.swift
+    entitlements:
+      path: ParloShare/ParloShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.bo0lean.parlo]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bo0lean.parlo.share
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: ParloShare/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Parlo
+        SKIP_INSTALL: YES
 
   ParloTests:
     type: bundle.unit-test
@@ -82,7 +156,7 @@ targets:
       - target: Parlo
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.parlo.app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.bo0lean.parlo.tests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:

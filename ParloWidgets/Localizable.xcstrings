@@ -1,0 +1,129 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Dinner ideas" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晚饭吃什么"
+          }
+        }
+      }
+    },
+    "Fix the login bug" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复登录问题"
+          }
+        }
+      }
+    },
+    "New Chat" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新聊天"
+          }
+        }
+      }
+    },
+    "New Parlo Chat" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建 Parlo 聊天"
+          }
+        }
+      }
+    },
+    "No chats yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有聊天"
+          }
+        }
+      }
+    },
+    "No chats yet. Tap ✎ to start one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有聊天。轻点 ✎ 开始一个。"
+          }
+        }
+      }
+    },
+    "Opens Parlo on a new chat." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Parlo 并新建聊天。"
+          }
+        }
+      }
+    },
+    "Opens Parlo on a new, empty chat." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Parlo 并新建一个空白聊天。"
+          }
+        }
+      }
+    },
+    "Parlo" : {
+      "shouldTranslate" : false
+    },
+    "Pick up a recent chat or start a new one." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续最近的聊天，或开始新的聊天。"
+          }
+        }
+      }
+    },
+    "Recent Chats" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近聊天"
+          }
+        }
+      }
+    },
+    "Start a new chat" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始新聊天"
+          }
+        }
+      }
+    },
+    "Weekend in Hangzhou" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "杭州周末游"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

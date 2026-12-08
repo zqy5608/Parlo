@@ -38,7 +38,7 @@ xcodebuild -scheme Parlo -destination 'platform=iOS Simulator,name=<模拟器名
 swift test --package-path ParloKit --scratch-path "$TMPDIR/parlokit-build"
 ```
 
-要在真机上运行，在 `project.yml` 里填上自己的 `DEVELOPMENT_TEAM`，并把 `com.parlo` 改成自己的 Bundle ID 前缀。
+`project.yml` 里的 `DEVELOPMENT_TEAM` 和 Bundle ID 前缀 `com.bo0lean` 是作者自己的。用别的开发者账号在真机上运行时，把这两项换成自己的，App Group（`Shared/AppGroup.swift` 和 `project.yml`）也要一起改。
 
 ## 不用真实 API Key 试用
 

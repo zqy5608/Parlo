@@ -22,14 +22,14 @@
 - 提前做了：显示 `reasoning_content` / `reasoning` 字段里的推理过程（可折叠）
 - 适配 iPhone Duo 和可调大小的窗口：合上时是导航栈，展开时是分栏；正文限制在易读宽度内；草稿存在对话里，折叠、旋转时不会丢
 
-## Phase 2：多服务商
+## Phase 2：多服务商 ✅
 
 - 原生协议：Anthropic Messages、Google Gemini、OpenAI Responses
 - 可调推理强度
 - 预设服务商列表、自定义请求头和请求体、一个服务商配多个 Key
 - **Apple 端侧模型**（Foundation Models 框架）作为内置服务商：不用 Key，离线可用。这是原生应用独有的优势。
 
-## Phase 3：助手与对话管理
+## Phase 3：助手与对话管理 ✅
 
 - 助手：各自的系统提示词、模型、采样参数、上下文条数
 - 快捷短语
@@ -37,15 +37,16 @@
 - 全部对话搜索、置顶、在助手之间移动对话
 - 上下文压缩
 
-## Phase 4：工具调用
+## Phase 4：工具调用 ✅
 
 - 通用的工具调用框架和审批界面
 - 网页搜索：先接 2–3 个服务，显示引用来源
 - MCP：Streamable HTTP 和 SSE（可用官方 Swift SDK）。iOS 不能启动子进程，所以**不支持 STDIO**。
 - 向用户提问（选择题和开放问题）
-- 设备工具：日历和提醒事项（EventKit）、定位（CoreLocation）、健康（HealthKit）、天气（WeatherKit）、剪贴板
+- 设备工具：日历和提醒事项（EventKit）、定位（CoreLocation）、健康（HealthKit）、天气、剪贴板
+- 实际做法：天气用 Open-Meteo（免 Key），没有用 WeatherKit，因为 WeatherKit 需要付费开发者账号的权限配置；MCP 用自己写的客户端，没引入官方 SDK
 
-## Phase 5：多模态与语音
+## Phase 5：多模态与语音 ✅
 
 - 图片、PDF（PDFKit）、文档和代码文件作为输入；用 Vision 做 OCR
 - 生图
@@ -53,7 +54,7 @@
 - 语音识别：SpeechAnalyzer（端侧）加云端服务
 - 翻译：Translation 框架（端侧）或用模型翻译
 
-## Phase 6：记忆与工作区
+## Phase 6：记忆与工作区 ✅
 
 - 长期记忆：对话后自动提取、去重、合并，可浏览和编辑
 - 世界书、指令注入
@@ -62,14 +63,20 @@
   1. 先只做文件工具（读、写、编辑、列目录、glob、grep），限定在应用沙盒里的工作区文件夹内，完全原生。
   2. 用 JavaScriptCore 执行代码。
   3. 可选：通过 SSH 在用户自己的电脑或服务器上执行命令。
+- 实际做法：SSH 基于 Apple 的 swift-nio-ssh，首次连接记住服务器密钥（TOFU）。支持密码、Ed25519 和 ECDSA P-256 密钥，不支持 RSA（swift-nio-ssh 没有实现）和带口令的私钥。没有用 Citadel，因为它依赖一个未经验证的 swift-nio-ssh 分叉。
 
-## Phase 7：数据与系统集成
+## Phase 7：数据与系统集成 ✅
 
 - 备份与恢复：iCloud、WebDAV、S3
 - 分享扩展：从其他应用把文字和文件发给 Parlo
 - App Intents / 快捷指令、小组件
 - 后台继续生成（BGContinuedProcessingTask）和实时活动（Live Activities）
 - 用量统计
+- 实际做法：
+  - iCloud 备份是把备份文件存到“文件”应用里的 iCloud Drive，没有接 CloudKit 同步。WebDAV 和 S3 自己实现（S3 用 SigV4 签名），不引入 SDK。
+  - 实时活动用的是 BGContinuedProcessingTask 自带的系统进度界面，没有另外写 ActivityKit 的活动。这个任务只能在真机上提交；模拟器上会退回到 `beginBackgroundTask`，回复在后台通常还能再生成几十秒。
+  - App Intents：问 Parlo（直接返回回复，Siri 可以朗读）、新建聊天、打开聊天，加上对应的 Siri 和聚焦短语。小组件有主屏幕的三种尺寸和锁屏的三种样式，还有一个控制中心按钮。
+  - 分享扩展把内容写进 App Group 里的收件箱文件夹，应用下次打开时把它变成一个新聊天，草稿里带着文字和附件。
 
 ## 设计方向
 
