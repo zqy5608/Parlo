@@ -14,6 +14,7 @@ Parlo 是一个原生 iOS 大模型客户端，用 SwiftUI + SwiftData 编写，
 - 工程由 XcodeGen 从 `project.yml` 生成，`Parlo.xcodeproj` 不提交。构建设置只在 `project.yml` 里改，改完运行 `xcodegen generate`；在 Xcode 界面里改的设置下次生成时会丢失。
 - 增删源文件后也要重新运行 `xcodegen generate`。
 - 项目放在 exFAT 硬盘上，macOS 会在每个文件旁边生成 `._*` 文件。`project.yml` 和 `.gitignore` 已经排除了它们，新增的 target 也要加上同样的 `excludes`。
+- 应用图标是 Icon Composer 文件 `Parlo/Resources/AppIcon.icon`，图形在 `Assets/glyph.svg`。用 Xcode 自带的 Icon Composer 打开修改；要预览浅色、深色、着色、透明各个外观，用 Icon Composer 里的 `ictool` 导出 PNG（`ictool AppIcon.icon --export-image --platform iOS --rendition Dark ...`）。
 - 同样因为 exFAT：构建产物（`swift test` 的 `.build`、xcodebuild 的 DerivedData）要放在内置磁盘上，否则 `._*` 文件会混进产物，导致代码签名失败。
 
 ## 常用命令

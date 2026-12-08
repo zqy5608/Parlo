@@ -59,7 +59,7 @@ Parlo/
   Core/Services/  聊天引擎、Keychain、模型选择
   Features/       按功能划分的界面（Chat、Conversations、Settings）
   Shared/         通用组件和预览数据
-  Resources/      图片资源、字符串目录、Info.plist
+  Resources/      应用图标（AppIcon.icon）、颜色资源、字符串目录、Info.plist
 ParloKit/         本地 Swift 包：与界面无关的协议和解析逻辑
 ParloTests/       应用的单元测试（Swift Testing）
 tools/            开发用的本地假服务
