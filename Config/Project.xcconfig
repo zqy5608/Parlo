@@ -1,0 +1,2 @@
+// Shared Xcode settings. A per-developer signing file is optional.
+#include? "Signing.local.xcconfig"

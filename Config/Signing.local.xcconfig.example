@@ -1,0 +1,10 @@
+// Copy to Config/Signing.local.xcconfig (that copy is gitignored).
+//
+// DEVELOPMENT_TEAM is the 10-character Team ID from
+// https://developer.apple.com/account → Membership details.
+// Device builds need it. The iOS Simulator does not.
+//
+// Do not put API keys in this file. Keys are entered in the app and stored
+// in the Keychain.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

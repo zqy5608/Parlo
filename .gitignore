@@ -6,6 +6,8 @@ xcuserdata/
 DerivedData/
 build/
 *.xcresult
+*.ipa
+*.dSYM
 
 # Swift Package Manager
 .build/
@@ -14,3 +16,28 @@ build/
 # macOS / exFAT metadata
 .DS_Store
 ._*
+
+# Per-developer signing. Copy Config/Signing.local.xcconfig.example.
+Config/Signing.local.xcconfig
+
+# Python
+__pycache__/
+*.pyc
+
+# Credentials and local environment. API keys belong in the Keychain.
+.env
+.env.*
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.certSigningRequest
+
+# Local agent notes. Public engineering notes live in docs/CONTRIBUTING.md.
+/AGENTS.md
+/CLAUDE.md
+.cursor/
+.claude/
