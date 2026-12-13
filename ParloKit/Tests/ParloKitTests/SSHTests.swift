@@ -3,6 +3,8 @@ import Testing
 @testable import ParloKit
 
 /// Throwaway keys made with ssh-keygen for these tests only.
+/// They are parser fixtures, not credentials for a real host.
+/// `.gitleaks.toml` allowlists this file; do not put a real key here.
 private enum TestKeys {
     static let ed25519 = """
 -----BEGIN OPENSSH PRIVATE KEY-----

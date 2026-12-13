@@ -1,0 +1,17 @@
+title = "Parlo"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Unit-test fixtures. SSHTests.swift holds throwaway keys generated for parser tests. The regexes are the published AWS SigV4 and ListObjectsV2 documentation examples."
+
+paths = [
+  '''ParloKit/Tests/ParloKitTests/SSHTests.swift''',
+]
+
+regexes = [
+  '''AKIAIOSFODNN7EXAMPLE''',
+  '''wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY''',
+  '''1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM=''',
+]

@@ -1,5 +1,7 @@
 # 路线图
 
+English status of this list: [README](../README.md#status). The checklist below is in Chinese.
+
 按阶段推进，每个阶段结束时应用都能正常使用。功能清单参考 Kelivo，实现方式换成 iOS 原生框架。
 
 ## Phase 0：项目骨架 ✅
